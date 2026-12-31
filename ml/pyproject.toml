@@ -1,7 +1,7 @@
 [project]
-name = "sentinel-ml"
+name = "aitia-ml"
 version = "0.1.0"
-description = "Temporal GNN root-cause ranking for Sentinel"
+description = "Temporal GNN root-cause ranking for Aitia"
 requires-python = ">=3.11"
 dependencies = [
   "numpy>=1.26",
@@ -17,4 +17,4 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["sentinel_ml*"]
+include = ["aitia_ml*"]

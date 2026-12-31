@@ -35,7 +35,7 @@ func main() {
 	latency := flag.Float64("latency-ms", 150, "injected latency")
 	errRate := flag.Float64("error-rate", 0.3, "injected error probability")
 	asJSON := flag.Bool("json", false, "print the diagnosis as JSON")
-	post := flag.String("post", "", "internal address of a running sentinel (e.g. http://127.0.0.1:9090): send telemetry and the alert there instead of running in-process")
+	post := flag.String("post", "", "internal address of a running aitia (e.g. http://127.0.0.1:9090): send telemetry and the alert there instead of running in-process")
 	flag.Parse()
 	var err error
 	if *post != "" {
@@ -64,7 +64,7 @@ func simConfig(faultSvc string, seed uint64, rps int, latency, errRate float64) 
 	return cfg
 }
 
-// postToServer replays the experiment against a live sentinel process.
+// postToServer replays the experiment against a live aitia process.
 func postToServer(addr, faultSvc string, seed uint64, rps int, latency, errRate float64) error {
 	events := sim.Generate(simConfig(faultSvc, seed, rps, latency, errRate))
 	client := &http.Client{Timeout: 10 * time.Second}

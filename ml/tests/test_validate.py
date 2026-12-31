@@ -2,7 +2,7 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from sentinel_ml.serving.validate import Shape, ValidationError, validate_request
+from aitia_ml.serving.validate import Shape, ValidationError, validate_request
 
 SHAPE = Shape(window_slots=2, node_features=3, edge_features=2)
 

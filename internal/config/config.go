@@ -1,4 +1,4 @@
-// Package config loads process configuration from flags with SENTINEL_*
+// Package config loads process configuration from flags with AITIA_*
 // environment-variable defaults.
 package config
 
@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// Config is the sentinel process configuration.
+// Config is the aitia process configuration.
 type Config struct {
 	Scope        string
 	PublicAddr   string
@@ -45,14 +45,14 @@ type Config struct {
 func Load(args []string) (Config, error) {
 	var c Config
 	var hosts string
-	fs := flag.NewFlagSet("sentinel", flag.ContinueOnError)
+	fs := flag.NewFlagSet("aitia", flag.ContinueOnError)
 	fs.StringVar(&c.Scope, "scope", env("SCOPE", "shop"), "tenant/cluster scope owned by this process")
 	fs.StringVar(&c.PublicAddr, "public-addr", env("PUBLIC_ADDR", ":8080"), "read-only API listen address")
 	fs.StringVar(&c.InternalAddr, "internal-addr", env("INTERNAL_ADDR", "127.0.0.1:9090"), "private ingestion listen address")
 	fs.StringVar(&c.LogLevel, "log-level", env("LOG_LEVEL", "info"), "debug|info|warn|error")
 	fs.StringVar(&c.Store, "store", env("STORE", "memory"), "incident store: memory|cassandra")
 	fs.StringVar(&hosts, "cassandra-hosts", env("CASSANDRA_HOSTS", "127.0.0.1"), "comma-separated contact points")
-	fs.StringVar(&c.CassandraKeyspace, "cassandra-keyspace", env("CASSANDRA_KEYSPACE", "sentinel"), "keyspace")
+	fs.StringVar(&c.CassandraKeyspace, "cassandra-keyspace", env("CASSANDRA_KEYSPACE", "aitia"), "keyspace")
 	fs.StringVar(&c.CassandraDC, "cassandra-dc", env("CASSANDRA_DC", "datacenter1"), "local datacenter name")
 	fs.IntVar(&c.CassandraRF, "cassandra-rf", envInt("CASSANDRA_RF", 1), "replication factor used by -cassandra-migrate")
 	fs.BoolVar(&c.CassandraMigrate, "cassandra-migrate", envBool("CASSANDRA_MIGRATE", false), "create keyspace and tables on start")
@@ -97,7 +97,7 @@ func (c Config) validate() error {
 }
 
 func env(k, def string) string {
-	if v, ok := os.LookupEnv("SENTINEL_" + k); ok {
+	if v, ok := os.LookupEnv("AITIA_" + k); ok {
 		return v
 	}
 	return def

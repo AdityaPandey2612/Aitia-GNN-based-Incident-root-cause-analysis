@@ -2,8 +2,8 @@
 
 Generate stubs first:
 
-    python -m grpc_tools.protoc -I ../proto --python_out=sentinel_ml/serving/gen \
-        --grpc_python_out=sentinel_ml/serving/gen ../proto/sentinel/v1/ranker.proto
+    python -m grpc_tools.protoc -I ../proto --python_out=aitia_ml/serving/gen \
+        --grpc_python_out=aitia_ml/serving/gen ../proto/aitia/v1/ranker.proto
 
 Then implement `RootCauseRankerServicer.RankRootCauses`:
   1. validate_request(...)  -> REJECTED on ValidationError
@@ -19,7 +19,7 @@ import argparse
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Sentinel model server")
+    parser = argparse.ArgumentParser(description="Aitia model server")
     parser.add_argument("--addr", default="127.0.0.1:50051")
     parser.add_argument("--checkpoint", help="trained TDGAT state_dict")
     args = parser.parse_args()

@@ -1,10 +1,10 @@
-# Sentinel — Distributed Incident Diagnosis
+# Aitia — Distributed Incident Diagnosis
 **Design v2.0 | Go · Apache Cassandra · Kubernetes · Temporal GNN**  
 **Status:** Proposed; implementation and benchmarks pending.
 
 ## 1. Objective
 
-Sentinel is a Google SRE-inspired incident diagnosis platform for distributed systems. It detects user-facing SLO degradation, reconstructs the service dependency graph, and ranks probable incident origins using a temporal graph neural network. It remains useful during overload, missing telemetry, database degradation and model failure.
+Aitia is a Google SRE-inspired incident diagnosis platform for distributed systems. It detects user-facing SLO degradation, reconstructs the service dependency graph, and ranks probable incident origins using a temporal graph neural network. It remains useful during overload, missing telemetry, database degradation and model failure.
 
 The main engineering contributions are:
 
@@ -79,12 +79,12 @@ Scope is a stable tenant/cluster identity. Time buckets are UTC; enforce max pag
 Example keyspace: one local datacenter named dc1, replication factor 3 (local experiments); configure the actual datacenter name. Use RF=1 for the single-node public demo.
 
 ```sql
-CREATE KEYSPACE sentinel
+CREATE KEYSPACE aitia
 WITH replication = {
   'class': 'NetworkTopologyStrategy', 'dc1': 3
 };
 
-CREATE TABLE sentinel.incident_records (
+CREATE TABLE aitia.incident_records (
     scope text, incident_id text, record_key text,
     status text, version bigint,
     owner text, fencing_token bigint,
@@ -93,7 +93,7 @@ CREATE TABLE sentinel.incident_records (
     PRIMARY KEY ((scope, incident_id), record_key)
 );
 
-CREATE TABLE sentinel.telemetry_by_bucket (
+CREATE TABLE aitia.telemetry_by_bucket (
     scope text, service_id text, bucket_hour timestamp,
     shard smallint, event_time timestamp, event_id text,
     payload blob,
@@ -103,31 +103,31 @@ CREATE TABLE sentinel.telemetry_by_bucket (
   AND default_time_to_live = 86400
   AND compaction = {'class': 'TimeWindowCompactionStrategy'};
 
-CREATE TABLE sentinel.snapshots_by_bucket (
+CREATE TABLE aitia.snapshots_by_bucket (
     scope text, bucket_hour timestamp,
     cutoff timestamp, snapshot_id text,
     manifest blob,
     PRIMARY KEY ((scope, bucket_hour), cutoff, snapshot_id)
 ) WITH CLUSTERING ORDER BY (cutoff DESC, snapshot_id ASC);
 
-CREATE TABLE sentinel.snapshot_chunks (
+CREATE TABLE aitia.snapshot_chunks (
     scope text, snapshot_id text, chunk_no int, payload blob,
     PRIMARY KEY ((scope, snapshot_id), chunk_no)
 );
 
-CREATE TABLE sentinel.incidents_by_day (
+CREATE TABLE aitia.incidents_by_day (
     scope text, day date, shard smallint, created_at timestamp,
     incident_id text, summary text,
     PRIMARY KEY ((scope, day, shard), created_at, incident_id)
 ) WITH CLUSTERING ORDER BY (created_at DESC, incident_id ASC);
 
-CREATE TABLE sentinel.work_by_bucket (
+CREATE TABLE aitia.work_by_bucket (
     work_hour timestamp, shard smallint, enqueued_at timestamp,
     job_id text, scope text, incident_id text, record_key text,
     PRIMARY KEY ((work_hour, shard), enqueued_at, job_id)
 );
 
-CREATE TABLE sentinel.checkpoints (
+CREATE TABLE aitia.checkpoints (
     scope text, stream_partition text,
     version bigint, committed_offset bigint, state blob,
     PRIMARY KEY ((scope, stream_partition))
@@ -151,13 +151,13 @@ Use fixed-width UTC timestamps in text keys and stable IDs for ties; encode deli
 ```sql
 -- Incident events only (lexical prefix interval)
 SELECT record_key, payload
-FROM sentinel.incident_records
+FROM aitia.incident_records
 WHERE scope = 'shop' AND incident_id = 'INC-001'
   AND record_key >= 'EVENT#' AND record_key < 'EVENT$';
 
 -- Latest observations for a service in one hour/shard
 SELECT event_time, event_id, payload
-FROM sentinel.telemetry_by_bucket
+FROM aitia.telemetry_by_bucket
 WHERE scope = ? AND service_id = ? AND bucket_hour = ?
   AND shard = ? AND event_time >= ? AND event_time < ?
 LIMIT 1000;
@@ -218,7 +218,7 @@ Worker reads owner/version/lease, then claims an available or expired job by con
 The result and durable publication intent live in the **same job row** as the fence, allowing atomic fenced completion:
 
 ```sql
-UPDATE sentinel.incident_records
+UPDATE aitia.incident_records
 SET status = 'COMPLETED', payload = ?,
     publication_pending = true, version = ?
 WHERE scope = ? AND incident_id = ? AND record_key = ?
@@ -235,13 +235,13 @@ Separate critical alert/incident work from bulk ingestion and experiment workers
 
 ## 5. SLO-based reliability
 
-Four golden signals: latency, traffic, errors and saturation. Use black-box checkout probes plus white-box application and Sentinel telemetry. Page on user outcomes, not merely an abnormal model score.
+Four golden signals: latency, traffic, errors and saturation. Use black-box checkout probes plus white-box application and Aitia telemetry. Page on user outcomes, not merely an abnormal model score.
 
 | SLO (proposed) | Good / eligible events | Window |
 |---|---|---|
 | Checkout availability 99.9% | Successful / valid requests including timeouts | 30 d |
 | Checkout latency 99% | Successful within 500 ms / valid requests | 30 d |
-| Sentinel terminal status 99% | Valid persisted result/status within 5 s / unique eligible alerts | 7 d |
+| Aitia terminal status 99% | Valid persisted result/status within 5 s / unique eligible alerts | 7 d |
 | Snapshot freshness 99% | Fresh snapshot / scheduled opportunities, including missed ones | 7 d |
 
 Let error budget b=1-S and burn rate B=bad-request ratio/b. A 1% bad rate against a 99.9% SLO gives B=10.
@@ -339,8 +339,8 @@ Dashboard: service graph, user SLO/error budget, real incident timeline, predict
 This is a prototype plan, not a delivery guarantee. First prove one end-to-end incident, then add breadth.
 
 ```text
-sentinel/
-├── cmd/{sentinel,experiment-runner}/
+aitia/
+├── cmd/{aitia,experiment-runner}/
 ├── internal/{telemetry,graph,incident,storage,inference,fallback,slo,resilience,api}/
 ├── schema/cassandra/
 ├── proto/
