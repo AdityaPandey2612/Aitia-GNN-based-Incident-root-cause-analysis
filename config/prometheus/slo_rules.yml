@@ -1,0 +1,52 @@
+# Checkout availability SLO: 99.9% over 30 days (error budget 0.001).
+# Multi-window, multi-burn-rate alerts (Google SRE Workbook, "Alerting on SLOs").
+# Assumes services export http_requests_total{service, code}; timeouts must be
+# recorded as 5xx (e.g. 504) so that they count as bad events.
+groups:
+  - name: checkout-slo-recording
+    rules:
+      - record: slo:checkout_errors:ratio_rate5m
+        expr: sum(rate(http_requests_total{service="checkout",code=~"5.."}[5m])) / sum(rate(http_requests_total{service="checkout"}[5m]))
+      - record: slo:checkout_errors:ratio_rate30m
+        expr: sum(rate(http_requests_total{service="checkout",code=~"5.."}[30m])) / sum(rate(http_requests_total{service="checkout"}[30m]))
+      - record: slo:checkout_errors:ratio_rate1h
+        expr: sum(rate(http_requests_total{service="checkout",code=~"5.."}[1h])) / sum(rate(http_requests_total{service="checkout"}[1h]))
+      - record: slo:checkout_errors:ratio_rate6h
+        expr: sum(rate(http_requests_total{service="checkout",code=~"5.."}[6h])) / sum(rate(http_requests_total{service="checkout"}[6h]))
+      - record: slo:checkout_errors:ratio_rate3d
+        expr: sum(rate(http_requests_total{service="checkout",code=~"5.."}[3d])) / sum(rate(http_requests_total{service="checkout"}[3d]))
+
+  - name: checkout-slo-alerts
+    rules:
+      - alert: CheckoutAvailabilityBurn
+        expr: |
+          (slo:checkout_errors:ratio_rate1h > (14.4 * 0.001) and slo:checkout_errors:ratio_rate5m > (14.4 * 0.001))
+          or
+          (slo:checkout_errors:ratio_rate6h > (6 * 0.001) and slo:checkout_errors:ratio_rate30m > (6 * 0.001))
+        for: 2m
+        labels:
+          severity: page
+          slo: checkout-availability
+          scope: shop
+        annotations:
+          summary: checkout error budget burning fast
+
+      - alert: CheckoutAvailabilityBudgetTicket
+        expr: slo:checkout_errors:ratio_rate3d > 0.001 and slo:checkout_errors:ratio_rate6h > 0.001
+        for: 1h
+        labels:
+          severity: ticket
+          slo: checkout-availability
+          scope: shop
+        annotations:
+          summary: checkout error budget burning slowly
+
+      # Missing data is not healthy: page if the SLI disappears.
+      - alert: CheckoutSLINoData
+        expr: absent(http_requests_total{service="checkout"})
+        for: 10m
+        labels:
+          severity: ticket
+          scope: shop
+        annotations:
+          summary: checkout SLI has no data

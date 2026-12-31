@@ -1,0 +1,25 @@
+# Alertmanager pages humans independently of Sentinel; Sentinel is an
+# additional receiver. Paging must keep working when Sentinel, Cassandra or
+# the model are down.
+route:
+  receiver: sentinel
+  group_by: [alertname, scope]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 5m   # repeatable triggers; Sentinel handles them idempotently
+  routes:
+    - matchers: [severity="page"]
+      receiver: sentinel
+      continue: true
+    - matchers: [severity="page"]
+      receiver: oncall
+
+receivers:
+  - name: sentinel
+    webhook_configs:
+      - url: http://sentinel:9090/internal/v1/alerts
+        send_resolved: true
+  - name: oncall
+    # Replace with the real paging integration.
+    webhook_configs:
+      - url: http://localhost:9/oncall-placeholder
