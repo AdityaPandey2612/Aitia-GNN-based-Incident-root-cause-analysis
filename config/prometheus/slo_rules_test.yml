@@ -1,0 +1,36 @@
+# promtool test rules config/prometheus/slo_rules_test.yml
+rule_files:
+  - slo_rules.yml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      # ~9% errors: burn rate ~90x against a 99.9% SLO.
+      - series: 'http_requests_total{service="checkout",code="200"}'
+        values: '0+100x120'
+      - series: 'http_requests_total{service="checkout",code="500"}'
+        values: '0+10x120'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: CheckoutAvailabilityBurn
+        exp_alerts: []
+      - eval_time: 70m
+        alertname: CheckoutAvailabilityBurn
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              slo: checkout-availability
+              scope: shop
+            exp_annotations:
+              summary: checkout error budget burning fast
+  - interval: 1m
+    input_series:
+      # 0.05% errors: within budget, no page.
+      - series: 'http_requests_total{service="checkout",code="200"}'
+        values: '0+2000x120'
+      - series: 'http_requests_total{service="checkout",code="500"}'
+        values: '0+1x120'
+    alert_rule_test:
+      - eval_time: 70m
+        alertname: CheckoutAvailabilityBurn
+        exp_alerts: []

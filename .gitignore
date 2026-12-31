@@ -1,0 +1,15 @@
+/bin/
+/gen/
+*.test
+*.out
+*.prof
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+ml/data/
+ml/checkpoints/
+*.parquet
+.env
+.DS_Store
+node_modules/

@@ -1,0 +1,20 @@
+[project]
+name = "sentinel-ml"
+version = "0.1.0"
+description = "Temporal GNN root-cause ranking for Sentinel"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy>=1.26",
+  "torch>=2.3",
+]
+
+[project.optional-dependencies]
+serving = ["grpcio>=1.64", "grpcio-tools>=1.64", "protobuf>=5.27"]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["sentinel_ml*"]

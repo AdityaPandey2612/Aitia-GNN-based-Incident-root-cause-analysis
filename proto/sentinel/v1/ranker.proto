@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package sentinel.v1;
+
+option go_package = "github.com/AdityaPandey2612/Sentinel-GNN-based-Incident-root-cause-analysis/gen/sentinel/v1;sentinelv1";
+
+// RootCauseRanker is the private model-serving contract between the Go
+// reconciler and the Python temporal GNN. The Go side enforces a deadline
+// (initial budget 500 ms) and falls back to a deterministic heuristic on
+// deadline, overload or failure.
+service RootCauseRanker {
+  rpc RankRootCauses(RankRequest) returns (RankResponse);
+}
+
+message RankRequest {
+  string snapshot_id = 1;
+  int64 cutoff_unix_ms = 2;
+  uint32 schema_version = 3;
+  string model_version = 4;      // requested model version
+  uint32 window_slots = 5;       // T (60)
+  uint32 node_features = 6;      // F (24)
+  uint32 edge_features = 7;      // F_e
+  repeated Node nodes = 8;       // ordered; edges reference these indices
+  repeated Edge edges = 9;
+}
+
+message Node {
+  string service = 1;
+  // Row-major [window_slots * node_features] values and matching mask.
+  repeated float values = 2 [packed = true];
+  repeated bool mask = 3 [packed = true];
+}
+
+message Edge {
+  uint32 src = 1;                // caller node index
+  uint32 dst = 2;                // callee node index
+  repeated float values = 3 [packed = true];
+  repeated bool mask = 4 [packed = true];
+}
+
+message Candidate {
+  string service = 1;
+  double score = 2;
+  // Calibrated probability; only set when status == RANKED.
+  optional double probability = 3;
+}
+
+message RankResponse {
+  enum Status {
+    STATUS_UNSPECIFIED = 0;
+    RANKED = 1;     // calibrated ranking accepted
+    ABSTAINED = 2;  // low confidence, stale snapshot or out-of-scope fault
+    REJECTED = 3;   // request failed validation (do not retry)
+  }
+  Status status = 1;
+  string snapshot_id = 2;
+  string model_version = 3;
+  repeated Candidate candidates = 4;  // sorted by score, descending
+  string reason = 5;
+}
