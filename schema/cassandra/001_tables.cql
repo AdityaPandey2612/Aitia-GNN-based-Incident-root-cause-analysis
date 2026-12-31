@@ -1,6 +1,6 @@
--- Sentinel Cassandra tables (query-first model, see docs/design/sentinel-design-v2.md §3).
--- Apply inside the keyspace, e.g.:  cqlsh -k sentinel -f schema/cassandra/001_tables.cql
--- The keyspace itself is created by `sentinel -cassandra-migrate` (or 000_keyspace.cql)
+-- Aitia Cassandra tables (query-first model, see docs/design/aitia-design-v2.md §3).
+-- Apply inside the keyspace, e.g.:  cqlsh -k aitia -f schema/cassandra/001_tables.cql
+-- The keyspace itself is created by `aitia -cassandra-migrate` (or 000_keyspace.cql)
 -- because its replication factor/datacenter differ between local RF3 and the RF1 demo.
 --
 -- Deviation from the design draft: incident_records gains an immutable `spec`

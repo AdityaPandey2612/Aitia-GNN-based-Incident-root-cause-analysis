@@ -6,7 +6,7 @@ BIN := bin
 all: vet test build
 
 build:
-	$(GO) build -o $(BIN)/sentinel ./cmd/sentinel
+	$(GO) build -o $(BIN)/aitia ./cmd/aitia
 	$(GO) build -o $(BIN)/experiment-runner ./cmd/experiment-runner
 
 test:
@@ -21,8 +21,8 @@ vet:
 fmt:
 	gofmt -w cmd internal schema
 
-run: ## sentinel with the in-memory store
-	$(GO) run ./cmd/sentinel
+run: ## aitia with the in-memory store
+	$(GO) run ./cmd/aitia
 
 experiment: ## in-process end-to-end fault experiment
 	$(GO) run ./cmd/experiment-runner
@@ -31,7 +31,7 @@ demo: ## replay the experiment against a running `make run`
 	$(GO) run ./cmd/experiment-runner -post http://127.0.0.1:9090
 
 test-cassandra: ## conformance suite against Cassandra on localhost:9042
-	SENTINEL_CASSANDRA_TEST_HOSTS=127.0.0.1 $(GO) test -count=1 -run Cassandra -v ./internal/storage/
+	AITIA_CASSANDRA_TEST_HOSTS=127.0.0.1 $(GO) test -count=1 -run Cassandra -v ./internal/storage/
 
 ml-test:
 	cd ml && python -m pytest -q
@@ -42,7 +42,7 @@ promtool:
 proto: ## requires protoc, protoc-gen-go and protoc-gen-go-grpc
 	protoc -I proto --go_out=. --go_opt=module=github.com/AdityaPandey2612/Sentinel-GNN-based-Incident-root-cause-analysis \
 		--go-grpc_out=. --go-grpc_opt=module=github.com/AdityaPandey2612/Sentinel-GNN-based-Incident-root-cause-analysis \
-		proto/sentinel/v1/ranker.proto
+		proto/aitia/v1/ranker.proto
 
 compose-up:
 	docker compose -f deploy/local/docker-compose.yml up --build -d

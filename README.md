@@ -1,8 +1,10 @@
-# Sentinel: distributed incident diagnosis
+# Aitia: distributed incident diagnosis
 
-Sentinel detects user-facing SLO degradation, rebuilds the service dependency graph from traces, and ranks the most likely incident origins. Ranking uses a temporal graph neural network, and a deterministic fallback takes over when the model is unavailable. Sentinel aims to stay honest and useful when telemetry is missing, the database is slow, or the model fails.
+*Aitia* (Greek αἰτία, "cause") is the root of *etiology*, the study of what causes a disease. Aitia finds the cause behind an incident.
 
-**Status:** phase 1 starter. This is a prototype, not a production system. The full design is in [`docs/design/sentinel-design-v2.md`](docs/design/sentinel-design-v2.md).
+Aitia detects user-facing SLO degradation, rebuilds the service dependency graph from traces, and ranks the most likely incident origins. Ranking uses a temporal graph neural network, and a deterministic fallback takes over when the model is unavailable. Aitia aims to stay honest and useful when telemetry is missing, the database is slow, or the model fails.
+
+**Status:** phase 1 starter. This is a prototype, not a production system. The full design is in [`docs/design/aitia-design-v2.md`](docs/design/aitia-design-v2.md).
 
 ## What works today
 
@@ -17,8 +19,8 @@ Sentinel detects user-facing SLO degradation, rebuilds the service dependency gr
 | Composite ranker (model deadline, circuit breaker, fallback) | ✅ `internal/inference` |
 | SLO burn-rate math, plus Prometheus multi-window rules with `promtool` unit tests | ✅ `internal/slo`, `config/prometheus` |
 | Read-only public API and a separate private ingestion listener | ✅ `internal/api` |
-| gRPC contract for the model | ✅ `proto/sentinel/v1/ranker.proto` (client and server not generated yet) |
-| TD-GAT model (GRU, then directed edge-aware attention, then MLP; per-graph softmax loss) | ✅ `ml/sentinel_ml/models/tdgat.py` (untrained) |
+| gRPC contract for the model | ✅ `proto/aitia/v1/ranker.proto` (client and server not generated yet) |
+| TD-GAT model (GRU, then directed edge-aware attention, then MLP; per-graph softmax loss) | ✅ `ml/aitia_ml/models/tdgat.py` (untrained) |
 | NATS JetStream, durable checkpoints, gRPC model client, Helm/Terraform, dashboard | ⏳ phases 2–5 |
 
 ## Quick start
@@ -43,7 +45,7 @@ diagnosis: status=FALLBACK method=heuristic-v1 calibrated=false
 ### Run the service
 
 ```bash
-go run ./cmd/sentinel
+go run ./cmd/aitia
 ```
 
 In a second terminal, replay the experiment against the running server:
@@ -73,7 +75,7 @@ curl -s localhost:9090/internal/v1/stats
 | Public (read-only) | `:8080` | `GET /healthz`, `GET /readyz`, `GET /api/v1/incidents`, `GET /api/v1/incidents/{id}` |
 | Internal (never expose) | `127.0.0.1:9090` | `POST /internal/v1/alerts` (Alertmanager webhook), `POST /internal/v1/telemetry` (JSON event batch), `GET /internal/v1/stats` |
 
-Every flag has a `SENTINEL_*` environment variable. Run `go run ./cmd/sentinel -h` to see them.
+Every flag has an `AITIA_*` environment variable. Run `go run ./cmd/aitia -h` to see them.
 
 ### With Cassandra
 
@@ -81,10 +83,10 @@ Every flag has a `SENTINEL_*` environment variable. Run `go run ./cmd/sentinel -
 docker run -d --name cassandra -p 9042:9042 -e MAX_HEAP_SIZE=1G -e HEAP_NEWSIZE=200M cassandra:5.0
 ```
 
-Once Cassandra accepts connections (about a minute), start Sentinel against it:
+Once Cassandra accepts connections (about a minute), start Aitia against it:
 
 ```bash
-go run ./cmd/sentinel -store cassandra -cassandra-migrate
+go run ./cmd/aitia -store cassandra -cassandra-migrate
 ```
 
 Run the store conformance suite against the same instance:
@@ -93,7 +95,7 @@ Run the store conformance suite against the same instance:
 make test-cassandra
 ```
 
-The full local stack (Cassandra, NATS, Prometheus, Alertmanager, Sentinel) is in [`deploy/local/docker-compose.yml`](deploy/local/docker-compose.yml):
+The full local stack (Cassandra, NATS, Prometheus, Alertmanager, Aitia) is in [`deploy/local/docker-compose.yml`](deploy/local/docker-compose.yml):
 
 ```bash
 make compose-up
@@ -111,7 +113,7 @@ make promtool   # check + unit-test the Prometheus SLO rules
 ## Layout
 
 ```text
-cmd/sentinel/            control-plane entry point
+cmd/aitia/            control-plane entry point
 cmd/experiment-runner/   deterministic fault experiment / live replay driver
 internal/telemetry/      events, validation, windowed aggregation, ingestion pipeline
 internal/graph/          immutable snapshots
@@ -124,7 +126,7 @@ internal/resilience/     circuit breaker, jittered retry
 internal/api/            public read-only + private ingestion HTTP
 internal/sim/            synthetic topology/fault generator
 schema/cassandra/        CQL keyspace + tables (embedded for -cassandra-migrate)
-proto/sentinel/v1/       RankRootCauses gRPC contract
+proto/aitia/v1/       RankRootCauses gRPC contract
 ml/                      PyTorch TD-GAT, request validation, serving skeleton
 config/                  Prometheus SLO rules (+ promtool tests), Alertmanager
 deploy/, infra/, web/    local compose; Helm/Terraform/dashboard placeholders

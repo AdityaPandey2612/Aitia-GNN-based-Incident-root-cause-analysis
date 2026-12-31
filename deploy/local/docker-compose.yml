@@ -1,5 +1,5 @@
 # Local single-node stack: Cassandra (RF1), NATS JetStream, Prometheus,
-# Alertmanager and Sentinel. Run from the repository root:
+# Alertmanager and Aitia. Run from the repository root:
 #   docker compose -f deploy/local/docker-compose.yml up --build
 # For RF3 experiments, add two more Cassandra nodes with CASSANDRA_SEEDS and
 # bounded heaps; this file stays small on purpose.
@@ -37,19 +37,19 @@ services:
     command: ["--config.file=/etc/alertmanager/alertmanager.yml"]
     ports: ["9093:9093"]
 
-  sentinel:
+  aitia:
     build:
       context: ../..
     depends_on:
       cassandra:
         condition: service_healthy
     environment:
-      SENTINEL_STORE: cassandra
-      SENTINEL_CASSANDRA_HOSTS: cassandra
-      SENTINEL_CASSANDRA_DC: datacenter1
-      SENTINEL_CASSANDRA_RF: "1"
-      SENTINEL_CASSANDRA_MIGRATE: "true"
-      SENTINEL_INTERNAL_ADDR: ":9090"
+      AITIA_STORE: cassandra
+      AITIA_CASSANDRA_HOSTS: cassandra
+      AITIA_CASSANDRA_DC: datacenter1
+      AITIA_CASSANDRA_RF: "1"
+      AITIA_CASSANDRA_MIGRATE: "true"
+      AITIA_INTERNAL_ADDR: ":9090"
     ports:
       - "8080:8080"             # public read-only API
       - "127.0.0.1:9090:9090"   # private ingestion: never expose publicly

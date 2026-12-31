@@ -1,6 +1,6 @@
-# Sentinel: implementation plan and status
+# Aitia: implementation plan and status
 
-This file tracks what is built and what remains, measured against [`docs/design/sentinel-design-v2.md`](docs/design/sentinel-design-v2.md) ("the design"). Section numbers (§) refer to the design. Update this file whenever work lands.
+This file tracks what is built and what remains, measured against [`docs/design/aitia-design-v2.md`](docs/design/aitia-design-v2.md) ("the design"). Section numbers (§) refer to the design. Update this file whenever work lands.
 
 **Legend:** ✅ done and tested · 🟡 partial or stand-in · ⬜ not started
 
@@ -24,7 +24,7 @@ This file tracks what is built and what remains, measured against [`docs/design/
 
 | Item | Where | Notes |
 |---|---|---|
-| Entry point and wiring, graceful shutdown | `cmd/sentinel/main.go` | Flags with `SENTINEL_*` environment-variable defaults (`internal/config`) |
+| Entry point and wiring, graceful shutdown | `cmd/aitia/main.go` | Flags with `AITIA_*` environment-variable defaults (`internal/config`) |
 | Normalized event schema and validation | `internal/telemetry/event.go` | Validation errors are permanent and never retried |
 | Windowing: 5 s buckets, 10 s lateness, 60-slot ring | `internal/telemetry/aggregator.go` | Per-service watermarks; idle sources (>1 min) don't hold back the snapshot watermark |
 | Deduplication by stable event ID | same | Bounded FIFO set; reservoir sampling is keyed on the event ID so replays give the same result |
@@ -66,9 +66,9 @@ This file tracks what is built and what remains, measured against [`docs/design/
 | Ranking contract (`Result`, `Candidate`, statuses) | `internal/inference/ranker.go` | Heuristic results are marked `calibrated=false`; results are checked for unknown services and non-finite scores |
 | Composite ranker: model deadline, circuit breaker, fallback | same | The model slot is empty today |
 | Deterministic heuristic fallback | `internal/fallback/heuristic.go` | Robust median/MAD z-scores, a penalty when a callee is also anomalous, an onset bonus, and abstention |
-| gRPC contract | `proto/sentinel/v1/ranker.proto` | No code generated yet |
-| TD-GAT model: GRU(64) → 128 → 2 directed edge-aware attention layers → MLP | `ml/sentinel_ml/models/tdgat.py` | Plain PyTorch, untrained; loss and probabilities are normalized per graph |
-| Model-side request validation | `ml/sentinel_ml/serving/validate.py` | Tested |
+| gRPC contract | `proto/aitia/v1/ranker.proto` | No code generated yet |
+| TD-GAT model: GRU(64) → 128 → 2 directed edge-aware attention layers → MLP | `ml/aitia_ml/models/tdgat.py` | Plain PyTorch, untrained; loss and probabilities are normalized per graph |
+| Model-side request validation | `ml/aitia_ml/serving/validate.py` | Tested |
 
 ### 1.5 SLOs and observability (§5)
 
@@ -76,7 +76,7 @@ This file tracks what is built and what remains, measured against [`docs/design/
 |---|---|---|
 | Burn-rate math and multi-window evaluation, including the no-data case | `internal/slo` | Tested |
 | Prometheus recording and alert rules (14.4×/6× page, 1× ticket, missing SLI) | `config/prometheus/slo_rules.yml` | Checked with `promtool` |
-| Alertmanager routing: Sentinel webhook plus independent on-call receiver | `config/alertmanager/alertmanager.yml` | The on-call receiver is a placeholder |
+| Alertmanager routing: Aitia webhook plus independent on-call receiver | `config/alertmanager/alertmanager.yml` | The on-call receiver is a placeholder |
 
 ### 1.6 API, tooling and delivery
 
@@ -103,6 +103,7 @@ Items are in suggested order. ⚠️ marks a gap that weakens a reliability clai
 
 ### Phase 1: finish
 
+- ⬜ **Finish the rename to Aitia:** rename the GitHub repository (for example to `aitia`), then update the Go module path in `go.mod`, the imports and the proto `go_package` to match. Until then the module path keeps the old repository name.
 - ⬜ **Kubernetes testbed:** 5–8 instrumented services on K3s, exporting `http_requests_total{service,code}` and OpenTelemetry traces. Add scrape configs to `prometheus.yml`.
 - ⬜ **Black-box checkout probe** (§5).
 - ⬜ **OpenTelemetry Collector → ingestion:** convert OTLP spans and metrics into `telemetry.Event`. Caller→callee pairs must come only from reliable parent/child span relations.
@@ -126,10 +127,10 @@ Items are in suggested order. ⚠️ marks a gap that weakens a reliability clai
 ### Phase 3: ML
 
 - ⬜ **Chaos orchestrator** (`experiments/chaos`): warmup → baseline → verified fault → observe → cleanup → recovery. Store seeds, topology, image digest, severity and timestamps separately from model input.
-- ⬜ **Dataset pipeline** (`ml/sentinel_ml/datasets`): export snapshots to Parquet with labels; split whole incidents into train, validation, calibration and test; add held-out service and topology tests.
-- ⬜ **Training** (`ml/sentinel_ml/training`): standardize with train-only or healthy-baseline statistics.
+- ⬜ **Dataset pipeline** (`ml/aitia_ml/datasets`): export snapshots to Parquet with labels; split whole incidents into train, validation, calibration and test; add held-out service and topology tests.
+- ⬜ **Training** (`ml/aitia_ml/training`): standardize with train-only or healthy-baseline statistics.
 - ⬜ **Baselines:** max anomaly, the current heuristic, PageRank, GRU-only, TD-GAT.
-- ⬜ **Evaluation** (`ml/sentinel_ml/evaluation`): top-1, top-3, MRR, NLL, Brier score, risk–coverage, latency.
+- ⬜ **Evaluation** (`ml/aitia_ml/evaluation`): top-1, top-3, MRR, NLL, Brier score, risk–coverage, latency.
 - ⬜ **Calibration:** held-out temperature, and acceptance thresholds for abstention.
 - ⬜ Optional ablations: margin ranking loss, masked auxiliary symptom prediction.
 

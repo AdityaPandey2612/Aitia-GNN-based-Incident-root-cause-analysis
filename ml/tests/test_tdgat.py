@@ -2,7 +2,7 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from sentinel_ml.models.tdgat import TDGAT, rank_probabilities, root_cause_loss, segment_softmax  # noqa: E402
+from aitia_ml.models.tdgat import TDGAT, rank_probabilities, root_cause_loss, segment_softmax  # noqa: E402
 
 
 def test_segment_softmax_normalises_per_group():

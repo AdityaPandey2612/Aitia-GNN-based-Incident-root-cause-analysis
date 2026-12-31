@@ -14,13 +14,13 @@ import (
 func TestMemoryConformance(t *testing.T) { conformance(t, NewMemory()) }
 
 // TestCassandraConformance runs against a real cluster when
-// SENTINEL_CASSANDRA_TEST_HOSTS is set, e.g. "127.0.0.1".
+// AITIA_CASSANDRA_TEST_HOSTS is set, e.g. "127.0.0.1".
 func TestCassandraConformance(t *testing.T) {
-	hosts := os.Getenv("SENTINEL_CASSANDRA_TEST_HOSTS")
+	hosts := os.Getenv("AITIA_CASSANDRA_TEST_HOSTS")
 	if hosts == "" {
-		t.Skip("set SENTINEL_CASSANDRA_TEST_HOSTS to run against Cassandra")
+		t.Skip("set AITIA_CASSANDRA_TEST_HOSTS to run against Cassandra")
 	}
-	cfg := CassandraConfig{Hosts: strings.Split(hosts, ","), Keyspace: "sentinel_test", LocalDC: "datacenter1",
+	cfg := CassandraConfig{Hosts: strings.Split(hosts, ","), Keyspace: "aitia_test", LocalDC: "datacenter1",
 		ReplicationFactor: 1, Timeout: 10 * time.Second, IncidentShards: 2}
 	if err := Migrate(cfg); err != nil {
 		t.Fatal(err)

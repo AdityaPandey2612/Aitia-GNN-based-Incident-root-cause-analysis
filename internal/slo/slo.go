@@ -1,7 +1,7 @@
 // Package slo implements error-budget burn-rate math and multi-window,
 // multi-burn-rate alert evaluation (Google SRE Workbook, "Alerting on SLOs").
 // Production paging runs in Prometheus rules (config/prometheus); this
-// package mirrors the logic for Sentinel's own SLOs, tests and the dashboard.
+// package mirrors the logic for Aitia's own SLOs, tests and the dashboard.
 package slo
 
 import (

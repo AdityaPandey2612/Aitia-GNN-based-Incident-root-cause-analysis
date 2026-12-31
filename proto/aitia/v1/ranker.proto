@@ -1,8 +1,8 @@
 syntax = "proto3";
 
-package sentinel.v1;
+package aitia.v1;
 
-option go_package = "github.com/AdityaPandey2612/Sentinel-GNN-based-Incident-root-cause-analysis/gen/sentinel/v1;sentinelv1";
+option go_package = "github.com/AdityaPandey2612/Sentinel-GNN-based-Incident-root-cause-analysis/gen/aitia/v1;aitiav1";
 
 // RootCauseRanker is the private model-serving contract between the Go
 // reconciler and the Python temporal GNN. The Go side enforces a deadline

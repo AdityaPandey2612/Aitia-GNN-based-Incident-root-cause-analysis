@@ -1,9 +1,9 @@
-// Command sentinel is the Sentinel control plane: telemetry ingestion and
+// Command aitia is the Aitia control plane: telemetry ingestion and
 // windowing, dependency-graph snapshots, the incident reconciler with fenced
 // diagnosis jobs, and the read-only API.
 //
-//	go run ./cmd/sentinel                      # in-memory store
-//	go run ./cmd/sentinel -store cassandra -cassandra-migrate
+//	go run ./cmd/aitia                      # in-memory store
+//	go run ./cmd/aitia -store cassandra -cassandra-migrate
 package main
 
 import (
@@ -34,7 +34,7 @@ func main() {
 		if errors.Is(err, flag.ErrHelp) {
 			return
 		}
-		fmt.Fprintln(os.Stderr, "sentinel:", err)
+		fmt.Fprintln(os.Stderr, "aitia:", err)
 		os.Exit(1)
 	}
 }
@@ -65,7 +65,7 @@ func run(args []string) error {
 		Breaker:  resilience.NewBreaker(5, 30*time.Second),
 	}
 	if cfg.ModelAddr != "" {
-		// TODO(phase 2): gRPC RankRootCauses client generated from proto/sentinel/v1.
+		// TODO(phase 2): gRPC RankRootCauses client generated from proto/aitia/v1.
 		log.Warn("model gRPC client not implemented yet; serving heuristic fallback", "model_addr", cfg.ModelAddr)
 	}
 
@@ -101,7 +101,7 @@ func run(args []string) error {
 			}
 		}(s)
 	}
-	log.Info("sentinel started", "scope", cfg.Scope, "store", cfg.Store,
+	log.Info("aitia started", "scope", cfg.Scope, "store", cfg.Store,
 		"public", cfg.PublicAddr, "internal", cfg.InternalAddr, "model_version", cfg.ModelVersion)
 
 	select {

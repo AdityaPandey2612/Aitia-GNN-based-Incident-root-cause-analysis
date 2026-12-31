@@ -40,7 +40,7 @@ jobs:
           go-version-file: go.mod
       - name: Store conformance against Cassandra
         env:
-          SENTINEL_CASSANDRA_TEST_HOSTS: 127.0.0.1
+          AITIA_CASSANDRA_TEST_HOSTS: 127.0.0.1
         run: go test -count=1 -run Cassandra -v ./internal/storage/
 
   ml:
